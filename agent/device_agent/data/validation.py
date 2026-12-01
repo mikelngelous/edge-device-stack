@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from datetime import datetime
 
-from .catalog import Sensor
+from ..catalog import Sensor
 
 FIELDS = frozenset({"sensor_id", "timestamp", "value", "unit"})
 _TIMESTAMP = re.compile(r"(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)(?:\.(\d{1,6}))?Z", re.ASCII)

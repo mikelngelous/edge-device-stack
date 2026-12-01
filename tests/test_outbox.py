@@ -6,8 +6,8 @@ import sys
 import pytest
 
 from conftest import ROOT
-from device_agent.outbox import Outbox
-from device_agent.validation import validate
+from device_agent.data.outbox import Outbox
+from device_agent.data.validation import validate
 
 
 @pytest.fixture
@@ -78,8 +78,8 @@ def test_committed_data_survives_a_killed_process(db_path):
     # Covers a process crash only; power loss cannot be reproduced here.
     script = (
         "import os, sys\n"
-        "from device_agent.outbox import Outbox\n"
-        "from device_agent.validation import Reading\n"
+        "from device_agent.data.outbox import Outbox\n"
+        "from device_agent.data.validation import Reading\n"
         "Outbox(sys.argv[1]).enqueue("
         "Reading('PH-001', '2026-11-18T10:00:00Z', 'ph', 6.2, 'pH'))\n"
         "os._exit(1)\n"

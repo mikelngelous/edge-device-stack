@@ -138,6 +138,30 @@ class Outbox:
             row = self._db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
         return row["value"] if row else None
 
+    def snapshot(self, timeout: float = 0.5) -> dict | None:
+        """Queue summary for the control plane, or None if the queue stays busy."""
+        if not self._lock.acquire(timeout=timeout):
+            return None
+        try:
+            db = self._db
+            oldest = db.execute(
+                "SELECT timestamp FROM measurements WHERE status = 'pending' ORDER BY seq LIMIT 1"
+            ).fetchone()
+            last_sync = db.execute("SELECT value FROM meta WHERE key = 'last_sync'").fetchone()
+            return {
+                "pending": self._count(db, "pending"),
+                "queue_capacity": self.max_pending,
+                "oldest_pending_timestamp": oldest["timestamp"] if oldest else None,
+                "last_sync": last_sync["value"] if last_sync else None,
+                "latest": {
+                    row["type"]: dict(row)
+                    for row in db.execute("SELECT * FROM latest ORDER BY type").fetchall()
+                },
+                "counters": dict(db.execute("SELECT name, value FROM counters").fetchall()),
+            }
+        finally:
+            self._lock.release()
+
     def pending_count(self) -> int:
         with self._lock:
             return self._count(self._db, "pending")

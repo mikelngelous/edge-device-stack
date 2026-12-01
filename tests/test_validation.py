@@ -5,7 +5,7 @@ import json
 import pytest
 
 from device_agent.catalog import load_catalog
-from device_agent.validation import InvalidReading, validate
+from device_agent.data.validation import InvalidReading, validate
 
 
 def test_valid_reading_takes_type_from_catalogue(catalog, payload):
