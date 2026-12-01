@@ -1,4 +1,4 @@
-"""Sends random readings to the agent's Unix socket."""
+"""Sends random readings to the agent's ingestion socket."""
 
 import argparse
 import http.client
@@ -44,7 +44,7 @@ def send(path: str, payload: dict) -> tuple[int, str]:
 def agent_interval(path: str, fallback: float = 2.0) -> float:
     connection = UnixConnection(path)
     try:
-        connection.request("GET", "/v1/status")
+        connection.request("GET", "/v1/sampling")
         return float(json.loads(connection.getresponse().read())["sampling_interval_s"])
     except (OSError, http.client.HTTPException, ValueError, KeyError):
         return fallback
@@ -54,7 +54,7 @@ def agent_interval(path: str, fallback: float = 2.0) -> float:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--socket", default="/run/device-agent/agent.sock")
+    parser.add_argument("--socket", default="/run/device-agent/ingest.sock")
     parser.add_argument("--catalog", default="config/sensors.json")
     parser.add_argument("--interval", type=float, help="default: ask the agent")
     parser.add_argument("--invalid-ratio", type=float, default=0.0)
