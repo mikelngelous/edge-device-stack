@@ -1,0 +1,5 @@
+{
+  "PH-001": {"type": "ph", "unit": "pH", "min": 0, "max": 14},
+  "TEMP-001": {"type": "temperature", "unit": "degC", "min": 0, "max": 100},
+  "VOL-001": {"type": "volume", "unit": "ml", "min": 0, "max": 2000}
+}
