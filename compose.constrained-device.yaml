@@ -1,0 +1,19 @@
+services:
+  agent:
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    cpuset: "0"
+    pids_limit: 64
+  simulator:
+    mem_limit: 32m
+    memswap_limit: 32m
+    cpus: 0.25
+    cpuset: "0"
+    pids_limit: 16
+  ui:
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    cpuset: "1"
+    pids_limit: 64

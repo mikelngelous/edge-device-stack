@@ -1,0 +1,116 @@
+name: connected-device
+
+services:
+  api:
+    build: ./backend
+    environment:
+      DEVICE_TOKENS: ${DEVICE_ID:?copy .env.example to .env}:${DEVICE_TOKEN:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - api-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 10s
+      timeout: 3s
+    restart: unless-stopped
+
+  broker:
+    image: eclipse-mosquitto:2.0
+    entrypoint: ["sh", "/mosquitto/config/entry.sh"]
+    environment:
+      DEVICE_ID: ${DEVICE_ID}
+      MQTT_DEVICE_PASSWORD: ${MQTT_DEVICE_PASSWORD:?copy .env.example to .env}
+      MQTT_CONTROL_PASSWORD: ${MQTT_CONTROL_PASSWORD:?copy .env.example to .env}
+    volumes:
+      - ./broker:/mosquitto/config:ro
+      - broker-data:/mosquitto/data
+    restart: unless-stopped
+
+  control:
+    build: ./control
+    environment:
+      MQTT_PASSWORD: ${MQTT_CONTROL_PASSWORD}
+      CONTROL_TOKEN: ${CONTROL_TOKEN:?copy .env.example to .env}
+    ports:
+      - "127.0.0.1:${CONTROL_PORT:-8001}:8000"
+    volumes:
+      - control-data:/data
+    restart: unless-stopped
+
+  agent:
+    build: &agent-image
+      context: .
+      dockerfile: agent/Dockerfile
+    environment:
+      DEVICE_ID: ${DEVICE_ID}
+      DEVICE_TOKEN: ${DEVICE_TOKEN}
+      BACKEND_URL: http://api:8000
+      METRICS_HOST: metrics
+      MQTT_HOST: broker
+      MQTT_PASSWORD: ${MQTT_DEVICE_PASSWORD:?copy .env.example to .env}
+      CONTROL_SOCKET_GROUP: device
+      INGEST_SOCKET_GROUP: device-data
+    volumes:
+      - agent-data:/var/lib/device-agent
+      - agent-run:/run/device-agent
+    restart: unless-stopped
+
+  simulator:
+    build: *agent-image
+    user: "10002:2501"
+    command: ["python", "simulator/simulate.py", "--catalog", "/etc/device-agent/sensors.json",
+              "--invalid-ratio", "${SIM_INVALID_RATIO:-0}"]
+    volumes:
+      - agent-run:/run/device-agent
+    restart: unless-stopped
+
+  ui:
+    build: ./ui
+    ports:
+      # VNC without a password: localhost only.
+      - "127.0.0.1:${UI_PORT:-6080}:6080"
+    volumes:
+      - agent-run:/run/device-agent
+    restart: unless-stopped
+
+  metrics:
+    image: prom/statsd-exporter:v0.28.0
+    command: ["--statsd.mapping-config=/etc/statsd-mapping.yml"]
+    volumes:
+      - ./observability/statsd-mapping.yml:/etc/statsd-mapping.yml:ro
+    # No authentication: localhost only.
+    ports:
+      - "127.0.0.1:${METRICS_UDP_PORT:-9125}:9125/udp"
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:12.1.1
+    environment:
+      # Anonymous read access: localhost only.
+      GF_AUTH_ANONYMOUS_ENABLED: ${GRAFANA_ANONYMOUS:-true}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?copy .env.example to .env}
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana-dashboards/device.json
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana-dashboards:ro
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    restart: unless-stopped
+
+volumes:
+  api-data:
+  agent-data:
+  agent-run:
+  prometheus-data:
+  broker-data:
+  control-data:
