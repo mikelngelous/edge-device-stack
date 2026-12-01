@@ -1,0 +1,9 @@
+user control
+topic readwrite devices/v1/+/state/desired
+topic read devices/v1/+/state/reported
+topic read devices/v1/+/availability
+
+# A device's user name is its id.
+pattern read devices/v1/%u/state/desired
+pattern write devices/v1/%u/state/reported
+pattern write devices/v1/%u/availability
