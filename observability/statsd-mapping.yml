@@ -1,0 +1,3 @@
+# Without a TTL the exporter repeats the last value forever and a silent device looks healthy.
+defaults:
+  ttl: 30s
