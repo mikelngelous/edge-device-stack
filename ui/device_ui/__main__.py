@@ -1,0 +1,7 @@
+"""Entry point: python -m device_ui."""
+
+import sys
+
+from .app import main
+
+sys.exit(main())
