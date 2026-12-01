@@ -3,6 +3,7 @@
 import logging
 import signal
 import threading
+from datetime import datetime, timezone
 
 from .catalog import load_catalog
 from .config import Config
@@ -21,8 +22,17 @@ METRICS_INTERVAL_S = 5.0
 REPORT_INTERVAL_S = 60.0
 
 
+def age_s(timestamp: str | None, now: datetime) -> int | None:
+    if not timestamp:
+        return None
+    whole, _, fraction = timestamp.rstrip("Z").partition(".")
+    moment = datetime.fromisoformat(whole).replace(tzinfo=timezone.utc)
+    return max(0, int((now - moment).total_seconds() - float(f"0.{fraction or 0}")))
+
+
 def gauges(state: DeviceState, outbox: Outbox, sync: SyncWorker, link=None) -> dict[str, int]:
     counters = outbox.counters()
+    now = datetime.now(timezone.utc)
     values = {
         "up": 1,
         "queue.pending": outbox.pending_count(),
@@ -31,7 +41,11 @@ def gauges(state: DeviceState, outbox: Outbox, sync: SyncWorker, link=None) -> d
     }
     if link:
         values["control.connected"] = int(link.state == "connected")
-    for name in ("invalid", "duplicate", "discarded", "queue_full", "rejected"):
+    values["queue.oldest_age_s"] = age_s(outbox.oldest_pending_timestamp(), now) or 0
+    since_sync = age_s(outbox.last_sync(), now)
+    if since_sync is not None:
+        values["sync.age_s"] = since_sync
+    for name in ("invalid", "duplicate", "discarded", "queue_full", "rejected", "synced"):
         values[f"events.{name}"] = counters.get(name, 0)
     return values
 

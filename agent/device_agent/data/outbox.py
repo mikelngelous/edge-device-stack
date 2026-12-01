@@ -123,6 +123,7 @@ class Outbox:
         with self._transaction() as db:
             self._finish(db, measurement_id, "synced", None)
             db.execute("INSERT OR REPLACE INTO meta VALUES ('last_sync', ?)", (now,))
+            self._add(db, "synced")
 
     def mark_rejected(self, measurement_id: str, reason: str) -> None:
         with self._transaction() as db:
@@ -174,6 +175,13 @@ class Outbox:
         with self._lock:
             rows = self._db.execute("SELECT * FROM latest ORDER BY type").fetchall()
         return {row["type"]: dict(row) for row in rows}
+
+    def oldest_pending_timestamp(self) -> str | None:
+        with self._lock:
+            row = self._db.execute(
+                "SELECT timestamp FROM measurements WHERE status = 'pending' ORDER BY seq LIMIT 1"
+            ).fetchone()
+        return row["timestamp"] if row else None
 
     def last_sync(self) -> str | None:
         return self.get_meta("last_sync")

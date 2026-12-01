@@ -81,3 +81,11 @@ def test_token_of_another_device(client):
     other = {"Authorization": "Bearer secret-2"}
     assert post(client, headers=other).status_code == 403
     assert client.get("/api/v1/devices/DEVICE-001", headers=other).status_code == 403
+
+
+def test_resends_are_counted_as_absorbed_duplicates(client):
+    post(client)
+    post(client)
+    post(client)
+    lines = client.get("/metrics").text.splitlines()
+    assert lines == ['backend_duplicate_measurements_total{device_id="DEVICE-001"} 2']

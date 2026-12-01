@@ -3,6 +3,8 @@
 import hmac
 import os
 import sqlite3
+import threading
+from collections import Counter
 from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -10,7 +12,7 @@ from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 _SCHEMA = """
@@ -56,6 +58,9 @@ def parse_tokens(spec: str) -> dict[str, str]:
 
 def create_app(db_path: Path, tokens: dict[str, str]) -> FastAPI:
     app = FastAPI(title="Mock backend")
+    # Resends of an already stored measurement: each one is an acknowledgement the device lost.
+    duplicates: Counter[str] = Counter()
+    duplicates_lock = threading.Lock()
 
     def connect() -> sqlite3.Connection:
         db = sqlite3.connect(db_path, timeout=5)
@@ -112,7 +117,18 @@ def create_app(db_path: Path, tokens: dict[str, str]) -> FastAPI:
             ).fetchone()
         if any(stored[name] != row[name] for name in _CONTENT):
             raise HTTPException(409, "measurement_id already used with different content")
+        with duplicates_lock:
+            duplicates[device] += 1
         return JSONResponse(accepted, status_code=200)
+
+    @app.get("/metrics", include_in_schema=False)
+    def metrics():
+        with duplicates_lock:
+            lines = [
+                f'backend_duplicate_measurements_total{{device_id="{device}"}} {count}'
+                for device, count in sorted(duplicates.items())
+            ]
+        return PlainTextResponse("\n".join(lines) + "\n")
 
     @app.get("/api/v1/devices/{device_id}")
     def device_info(device_id: str, device: Device):
