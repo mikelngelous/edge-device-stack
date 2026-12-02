@@ -421,8 +421,8 @@
       "gridPos": {
         "x": 0,
         "y": 8,
-        "w": 24,
-        "h": 8
+        "w": 12,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -436,7 +436,14 @@
           "expr": "device_queue_pending",
           "legendFormat": "{{device_id}} pending"
         }
-      ]
+      ],
+      "options": {
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     },
     {
       "id": 6,
@@ -447,10 +454,10 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 0,
-        "y": 16,
-        "w": 24,
-        "h": 8
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 7
       },
       "fieldConfig": {
         "defaults": {
@@ -462,29 +469,36 @@
         {
           "refId": "A",
           "expr": "device_events_invalid",
-          "legendFormat": "{{device_id}} invalid"
+          "legendFormat": "invalid"
         },
         {
           "refId": "B",
           "expr": "device_events_duplicate",
-          "legendFormat": "{{device_id}} duplicate"
+          "legendFormat": "duplicate"
         },
         {
           "refId": "C",
           "expr": "device_events_discarded",
-          "legendFormat": "{{device_id}} discarded"
+          "legendFormat": "discarded"
         },
         {
           "refId": "D",
           "expr": "device_events_queue_full",
-          "legendFormat": "{{device_id}} queue_full"
+          "legendFormat": "queue_full"
         },
         {
           "refId": "E",
           "expr": "device_events_rejected",
-          "legendFormat": "{{device_id}} rejected"
+          "legendFormat": "rejected"
         }
-      ]
+      ],
+      "options": {
+        "legend": {
+          "showLegend": true,
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
     }
   ]
 }
