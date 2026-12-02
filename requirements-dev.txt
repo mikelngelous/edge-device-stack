@@ -3,4 +3,4 @@
 httpx==0.28.1
 pytest>=7.4
 PyQt5>=5.15
-ruff
+ruff==0.8.1
