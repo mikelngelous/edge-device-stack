@@ -1,0 +1,29 @@
+[Unit]
+Description=Device agent
+After=local-fs.target
+
+[Service]
+User=device-agent
+Group=device
+SupplementaryGroups=device-data
+EnvironmentFile=/etc/device-agent/agent.env
+Environment=CONTROL_SOCKET_GROUP=device INGEST_SOCKET_GROUP=device-data
+ExecStart=/usr/bin/python3 -m device_agent
+Restart=on-failure
+RestartSec=5
+
+StateDirectory=device-agent
+StateDirectoryMode=0700
+RuntimeDirectory=device-agent
+RuntimeDirectoryMode=0711
+RuntimeDirectoryPreserve=yes
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

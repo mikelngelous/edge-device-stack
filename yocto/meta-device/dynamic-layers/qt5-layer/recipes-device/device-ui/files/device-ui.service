@@ -1,0 +1,24 @@
+[Unit]
+Description=Device dashboard
+After=device-agent.service
+
+[Service]
+User=device-ui
+Group=device
+SupplementaryGroups=video input
+EnvironmentFile=/etc/device-agent/ui.env
+ExecStart=/usr/bin/python3 -m device_ui
+Restart=on-failure
+RestartSec=5
+RuntimeDirectory=device-ui
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR=/run/device-ui
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target
