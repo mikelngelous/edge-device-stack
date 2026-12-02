@@ -34,6 +34,8 @@ class JsonHandler(BaseHTTPRequestHandler):
         if name:
             return getattr(self, name)()
         known = any(path == self.path for _, path in self.routes)
+        # Closing with the body unread resets the client while it is still sending.
+        self.body()
         self.reply(405 if known else 404, {"error": "method_not_allowed" if known else "not_found"})
 
     def body(self) -> object:
